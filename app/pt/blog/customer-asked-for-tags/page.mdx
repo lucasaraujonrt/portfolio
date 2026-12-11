@@ -1,0 +1,134 @@
+# Uma tatuadora pediu tags: do pedido à feature em 7 semanas
+
+[Read in English](/blog/customer-asked-for-tags)
+
+Como um pedido de uma usuária da Inker virou feature, e o que eu fiz entre ouvir e entregar.
+
+Em 22 de outubro eu conversei por 73 minutos com uma tatuadora que paga a Inker. No mesmo dia ela me mandou uma lista de 7 pedidos pelo WhatsApp. Um deles era "tags no orçamento".
+
+Em 11 de dezembro as tags abriram para todo mundo. A conta dela foi a primeira a receber.
+
+Este post não é sobre o código das tags. É sobre o caminho entre o pedido e a entrega.
+
+<div className="my-8 flex justify-center">
+  <img
+    src="/tags-reel-frames.png"
+    alt="Quatro frames do vídeo das tags: marcar um pedido com uma tag, marcar a cliente, filtrar a lista de orçamentos pela tag e o quadro final pedindo a próxima sugestão"
+    className="w-full rounded-2xl shadow-lg"
+  />
+</div>
+
+## A entrevista vira um documento
+
+Eu gravei a conversa e transcrevi. Depois escrevi uma síntese. Quatro partes dela importam aqui:
+
+- **O que já funciona.** O que ela usa e não quer perder.
+- **Confusões.** Coisas que existem e ela não achou. Isso é problema de clareza, não falta de feature.
+- **Pedidos.** Ordenados por quantas vezes o assunto voltou na conversa.
+- **O que ela não quer.** Chat dentro da plataforma, preço automático para o cliente, IA respondendo sozinha.
+
+A última parte é a que mais me poupa trabalho. Cada item dela é uma coisa que eu não preciso construir para essa pessoa.
+
+## Os pedidos viram uma lista com status
+
+Os 7 pedidos do WhatsApp foram para uma página, um por linha, cada um com um status e o link do que foi entregue.
+
+Quatro dias depois a página estava assim:
+
+- 3 entregues: aviso de orçamento parado, um status "Não fechou" separado de arquivar, e uma calculadora de preço.
+- 1 resolvido sem código. A opção já existia e ela achou.
+- 2 pela metade.
+- 1 não começado, marcado como "último da fila". Era tags.
+
+Ela testou e confirmou no dia 26 que estava tudo funcionando.
+
+Tags ficou por último. Na síntese, era o quinto assunto em número de vezes que apareceu. Mas ficou escrito, com status, na mesma página dos outros. Pedido que fica só na memória some.
+
+## O pedido de verdade
+
+A frase dela foi "tags no orçamento". O motivo veio junto: ela já tinha estourado o limite de etiquetas do WhatsApp.
+
+Hoje ela marca à mão coisas como VIP, alergia, flash day e cobertura. Olhando essa lista dá para ver que são dois tipos de marca. "Cobertura" é do pedido. "Alergia" é da pessoa.
+
+O modelo segue essa divisão. A tag vai no pedido e na cliente, em duas tabelas de ligação:
+
+```sql
+CREATE TABLE submission_tag (
+  "submissionId" varchar(255) NOT NULL REFERENCES form_submission(id) ON DELETE CASCADE,
+  "tagId"        uuid         NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+  PRIMARY KEY ("submissionId", "tagId")
+);
+
+CREATE TABLE customer_tag (
+  "customerId" varchar(255) NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  "tagId"      uuid         NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+  PRIMARY KEY ("customerId", "tagId")
+);
+```
+
+O pedido herda as tags da cliente na leitura, sem copiar linha. Se ela marca uma cliente como "Alergia", todo pedido dessa cliente mostra a tag. Se ela tira, some de todos.
+
+Se eu tivesse feito só o que a frase pedia, a tag iria só no orçamento. Ela teria que marcar "Alergia" em cada pedido novo da mesma pessoa.
+
+## O que ficou fora
+
+Antes de codar eu fechei o escopo da primeira versão:
+
+- Tag em orçamento e em cliente. Agenda e financeiro ficam fora.
+- Só no app. A web espera a medição.
+- Na lista, a tag é um ponto de cor ao lado do nome, no máximo três. A linha não cresce.
+
+Cada corte está no épico, numa tabela de decisões com data e dono. Quando alguém perguntar por que a web não tem tags, a resposta já está escrita.
+
+## "Pronto" nos termos dela
+
+Antes de codar, o épico ganhou duas linhas:
+
+> **Pronto quando:** ela cria uma tag, aplica num pedido e numa cliente e filtra a lista por ela, no app.
+>
+> **Paro se:** em 14 dias com a feature ligada para ela e mais 2 tatuadores, ninguém aplicar 5 tags.
+
+A primeira linha define o fim pelo que a pessoa que pediu consegue fazer. Não é "PR mergeado".
+
+A segunda existe porque um pedido de uma usuária é uma hipótese sobre as outras. Se ninguém usar, eu quero ter combinado comigo mesmo, antes, o que isso significa.
+
+## Construir
+
+O trabalho virou sete tarefas, cada uma um PR: três no servidor e quatro no app. Cada tarefa é um texto curto com o que faz, o que não faz, as pegadinhas e os critérios de aceite. É esse texto que eu entrego para um agente de código.
+
+Os sete PRs foram mergeados na noite de 8 para 9 de dezembro. Tudo ficou atrás de uma flag, `tags-v1`, desligada.
+
+Depois vieram PRs de conserto. Um deles saiu do vídeo.
+
+## O vídeo mostrou um bug
+
+A gente fez um reel para anunciar as tags. O processo está no [post dos reels em código](/pt/blog/reels-in-code).
+
+Gravar o reel é usar a feature devagar, olhando para a tela. Nos primeiros takes das tags, o botão "Pronto" da folha de tag ficava atrás do teclado.
+
+O conserto foi mergeado no mesmo dia e o take foi gravado de novo. O reel teve 11 versões em um dia.
+
+O vídeo abre dando o crédito a quem pediu, pelo nome. E termina com uma pergunta: "Qual a próxima? Manda sua sugestão".
+
+## Fechar o ciclo
+
+No dia 11 de dezembro eu fiz três coisas, nesta ordem.
+
+1. Liguei a flag só para a conta dela.
+2. Mandei o vídeo para ela, na mesma conversa de WhatsApp em que ela tinha feito o pedido.
+3. Abri a flag para 100% dos usuários.
+
+Ela respondeu em áudio 9 minutos depois. Disse que ia atualizar o app, usar e me contar.
+
+O terceiro passo não era o plano. O plano era ela e mais dois tatuadores por 14 dias. Mas a versão já estava nas lojas e o texto de novidades anunciava Tags. Abri para todos no mesmo dia.
+
+Por isso eu ainda não tenho número de uso para mostrar. O evento que eu acompanho é `tag_created`. A regra de parada continua escrita.
+
+## O que eu manteria
+
+- Escreva o que a pessoa não quer. Isso tira trabalho da fila.
+- Ponha todo pedido numa lista com status, inclusive o que vai ficar por último.
+- Procure o motivo atrás da frase. "Tags no orçamento" era "tags no orçamento e na cliente".
+- Defina "pronto" como uma ação de quem pediu, e escreva a regra de parada antes de codar.
+- Libere primeiro para quem pediu, avise no canal em que o pedido chegou, e dê o crédito.
+- Termine pedindo o próximo.

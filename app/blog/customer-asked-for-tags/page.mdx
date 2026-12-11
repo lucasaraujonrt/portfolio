@@ -1,0 +1,134 @@
+# A tattoo artist asked for tags: from request to feature in 7 weeks
+
+[Leia em português](/pt/blog/customer-asked-for-tags)
+
+How one request from an Inker user became a feature, and what I did between hearing it and shipping it.
+
+On October 22 I talked for 73 minutes with a tattoo artist who pays for Inker. The same day she sent me a list of 7 requests over WhatsApp. One of them was "tags on the quote".
+
+On December 11 tags opened to everyone. Her account was the first to get them.
+
+This post is not about the code behind tags. It is about the path between the request and the release.
+
+<div className="my-8 flex justify-center">
+  <img
+    src="/tags-reel-frames.png"
+    alt="Four frames of the tags video: tagging a request, tagging the client, filtering the quotes list by tag, and the final card asking for the next suggestion"
+    className="w-full rounded-2xl shadow-lg"
+  />
+</div>
+
+## The interview becomes a document
+
+I recorded the conversation and transcribed it. Then I wrote a summary. Four parts of it matter here:
+
+- **What already works.** What she uses and does not want to lose.
+- **Confusions.** Things that exist and she did not find. That is a clarity problem, not a missing feature.
+- **Requests.** Ordered by how many times the subject came back in the conversation.
+- **What she does not want.** Chat inside the platform, an automatic price sent to the client, AI that replies on its own.
+
+The last part saves me the most work. Each item in it is something I do not need to build for this person.
+
+## The requests become a list with a status
+
+The 7 WhatsApp requests went to one page, one per row, each with a status and a link to what shipped.
+
+Four days later the page looked like this:
+
+- 3 shipped: an alert for quotes that went quiet, a "Did not close" status separate from archiving, and a price calculator.
+- 1 solved without code. The option already existed and she found it.
+- 2 half done.
+- 1 not started, marked "last in line". That was tags.
+
+She tested it and confirmed on the 26th that everything worked.
+
+Tags went last. In the summary it was the fifth subject by number of mentions. But it was written down, with a status, on the same page as the others. A request that lives only in memory disappears.
+
+## The real request
+
+Her words were "tags on the quote". The reason came with them: she had already hit the label limit in WhatsApp.
+
+Today she marks things by hand, like VIP, allergy, flash day and cover-up. That list has two kinds of mark in it. "Cover-up" belongs to the request. "Allergy" belongs to the person.
+
+The model follows that split. A tag goes on the request and on the client, in two link tables:
+
+```sql
+CREATE TABLE submission_tag (
+  "submissionId" varchar(255) NOT NULL REFERENCES form_submission(id) ON DELETE CASCADE,
+  "tagId"        uuid         NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+  PRIMARY KEY ("submissionId", "tagId")
+);
+
+CREATE TABLE customer_tag (
+  "customerId" varchar(255) NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  "tagId"      uuid         NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+  PRIMARY KEY ("customerId", "tagId")
+);
+```
+
+A request inherits the client's tags when it is read. No row is copied. If she tags a client as "Allergy", every request from that client shows the tag. If she removes it, it is gone from all of them.
+
+If I had built only what the sentence asked for, the tag would go on the quote only. She would have to add "Allergy" to every new request from the same person.
+
+## What stayed out
+
+Before writing code I closed the scope of the first version:
+
+- Tags on quotes and on clients. Agenda and finances stay out.
+- App only. The web waits for the measurement.
+- In the list, a tag is a colored dot next to the name, three at most. The row does not grow.
+
+Each cut is in the epic, in a decisions table with a date and an owner. When someone asks why the web has no tags, the answer is already written.
+
+## "Done" in her terms
+
+Before any code, the epic got two lines:
+
+> **Done when:** she creates a tag, applies it to a request and to a client, and filters the list by it, in the app.
+>
+> **I stop if:** after 14 days with the feature on for her and 2 more artists, nobody has applied 5 tags.
+
+The first line defines the end by what the person who asked can do. It is not "PR merged".
+
+The second line exists because one user's request is a hypothesis about the others. If nobody uses it, I want to have agreed with myself, in advance, what that means.
+
+## Building it
+
+The work became seven tasks, one PR each: three on the server and four in the app. Each task is a short text with what it does, what it does not do, the traps, and the acceptance criteria. That text is what I hand to a coding agent.
+
+The seven PRs were merged on the night of December 8 to 9. Everything sat behind one flag, `tags-v1`, turned off.
+
+Fix PRs came after that. One of them came out of the video.
+
+## The video showed a bug
+
+We made a reel to announce tags. The process is in [the reels in code post](/blog/reels-in-code).
+
+Recording a reel means using the feature slowly while looking at the screen. In the first takes for tags, the "Done" button of the tag sheet sat behind the keyboard.
+
+The fix was merged the same day and the take was recorded again. The reel had 11 versions in one day.
+
+The video opens by crediting the person who asked, by name. It ends with a question: "What's next? Send your suggestion".
+
+## Closing the loop
+
+On December 11 I did three things, in this order.
+
+1. I turned the flag on for her account only.
+2. I sent her the video, in the same WhatsApp conversation where she had made the request.
+3. I opened the flag to 100% of users.
+
+She replied with a voice message 9 minutes later. She said she would update the app, use it, and tell me.
+
+The third step was not the plan. The plan was her and two more artists for 14 days. But the version was already in the stores and the release notes announced Tags. I opened it to everyone the same day.
+
+That is why I have no usage number to show yet. The event I watch is `tag_created`. The stop rule is still written down.
+
+## What I would keep
+
+- Write down what the person does not want. It takes work out of the queue.
+- Put every request on a list with a status, including the one that goes last.
+- Look for the reason behind the sentence. "Tags on the quote" was "tags on the quote and on the client".
+- Define "done" as an action of the person who asked, and write the stop rule before any code.
+- Release to the person who asked first, tell them in the channel the request came from, and give credit.
+- End by asking for the next one.
