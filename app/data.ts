@@ -176,6 +176,19 @@ export const BACKGROUND: readonly BackgroundItem[] = [
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    title: 'A tattoo artist asked for tags: from request to feature',
+    description:
+      'How one request from an Inker user became a feature: the interview, a request list with a status, the scope cut, the stop rule, and the video that showed a bug.',
+    link: '/blog/customer-asked-for-tags',
+    uid: 'blog-10',
+    date: '2026-12-11',
+    pt: {
+      title: 'Uma tatuadora pediu tags: do pedido à feature',
+      description:
+        'Como um pedido de uma usuária da Inker virou feature: a entrevista, a lista de pedidos com status, o corte de escopo, a regra de parada e o vídeo que mostrou um bug.',
+    },
+  },
+  {
     title: 'Human approval for AI agents: a one-time link and a PIN',
     description:
       'How an agent asks me before it acts: a one-time link, a 6-digit PIN, lockouts and a race-safe attempt counter, open source in agent-action-gate.',
